@@ -28,6 +28,15 @@ resource "aws_instance" "example_instance" {
   instance_type = var.instance_type
   subnet_id     = aws_subnet.example_subnet.id
 
+  metadata_options {
+    http_endpoint = "enabled"
+    http_tokens   = "required"
+  }
+
+  root_block_device {
+    encrypted = true
+  }
+
   tags = {
     Name = var.instance_name
   }
