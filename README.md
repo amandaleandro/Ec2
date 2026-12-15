@@ -1,4 +1,3 @@
-```md
 # Projeto Terraform AWS EC2 com CI/CD
 
 Este projeto usa Terraform para criar e gerenciar uma instância EC2 e uma VPC na AWS. Ele também configura um pipeline CI/CD utilizando GitHub Actions para validação e implantação automática.
@@ -11,48 +10,15 @@ Este projeto usa Terraform para criar e gerenciar uma instância EC2 e uma VPC n
 - `.github/workflows/ci.yml`: Workflow de integração contínua para validação e plano do Terraform.
 - `.github/workflows/cd.yml`: Workflow de entrega contínua para aplicar a configuração do Terraform e criar os recursos na AWS.
 
-## Pré-requisitos
+## Validação e deploy seguro
 
-- [Terraform](https://www.terraform.io/downloads) instalado.
-- Conta AWS com credenciais configuradas (AWS Access Key e Secret Key).
-- [Git](https://git-scm.com/downloads) instalado.
-- Repositório GitHub.
+O CI executa `terraform init -backend=false` e `terraform validate` sem credenciais AWS. O Trivy verifica a configuração de infraestrutura. Nenhum push deve aplicar recursos automaticamente.
 
-## Configuração e Uso
+O workflow CD é manual e começa com `apply=false`. Configure previamente o ambiente GitHub `aws-lab`, os revisores/proteções disponíveis, a role AWS OIDC restrita ao repositório e ambiente, e as variáveis `AWS_ROLE_ARN` e `TF_STATE_BUCKET`. O bucket S3 deve existir, ter criptografia, versionamento, bloqueio de acesso público e permissões mínimas de estado/lock.
 
-### 1. Clonar o Repositório
+**Atenção:** se este laboratório já gerencia recursos, localize e preserve o estado anterior, migre-o ou importe os recursos de forma controlada antes de executar qualquer plan/apply. Não use um estado vazio para recriar infraestrutura existente. Verifique os custos e o plano. Somente solicite apply após revisão e autorização. O uso de `apply=true` gera e aplica o plano daquela execução, não reutiliza um plano de outra execução.
 
-Clone o repositório para sua máquina local:
-
-```sh
-git clone https://github.com/seu-usuario/seu-repositorio.git
-cd seu-repositorio
-```
-
-### 2. Configurar Variáveis do Terraform
-
-Edite o arquivo `variables.tf` conforme necessário para configurar as variáveis do seu ambiente.
-
-### 3. Inicializar e Aplicar o Terraform
-
-Inicialize o Terraform e aplique a configuração para criar a VPC, Subnet e a instância EC2:
-
-```sh
-terraform init
-terraform apply
-```
-
-### 4. Configurar CI/CD com GitHub Actions
-
-Adicione as credenciais da AWS aos segredos do repositório no GitHub:
-
-1. Vá para as configurações do repositório no GitHub.
-2. Clique em "Secrets" no menu à esquerda.
-3. Adicione dois segredos: `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY`.
-
-### 5. Verificar Workflows de CI/CD
-
-Os workflows de CI/CD são acionados automaticamente em cada push ou pull request para a branch `main`. O CI valida e planeja a configuração do Terraform, enquanto o CD aplica a configuração para criar a VPC, Subnet e a instância EC2.
+As chaves AWS de longa duração não são necessárias neste fluxo. Não remova credenciais anteriores sem verificar os consumidores e revogá-las no IAM de forma coordenada.
 
 ## Outputs
 
@@ -65,11 +31,7 @@ Após a execução do Terraform, as seguintes saídas são geradas:
 
 ## Limpeza
 
-Para destruir os recursos criados (VPC, Subnet e instância EC2), execute:
-
-```sh
-terraform destroy
-```
+Revise um plano de destruição usando o estado correto e confirme os custos e recursos antes de remover qualquer infraestrutura.
 
 ## Contribuição
 
