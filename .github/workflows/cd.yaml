@@ -1,32 +1,49 @@
-name: CD
+name: CD — manual AWS lab plan/apply
 on:
-  push:
-    branches:
-      - main
-
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the reviewed plan (may incur AWS charges)
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: aws-lab-deployment
+  cancel-in-progress: false
 jobs:
   terraform:
-    name: 'Terraform Apply'
-    runs-on: ubuntu-latest
-
+    if: github.ref == 'refs/heads/main'
+    environment: aws-lab
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: terraform
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v2
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v1
-
-      - name: AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: us-east-1 
-
-      - name: Terraform Init
-        run: terraform init
-        working-directory: ./terraform
-
-      - name: Terraform Apply
-        run: terraform apply -auto-approve
-        working-directory: ./terraform   
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+      - name: Require configured AWS role and state backend
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          test -n "$AWS_ROLE_ARN" && test -n "$TF_STATE_BUCKET" || { echo "Configure the approved OIDC role and remote state bucket first."; exit 1; }
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Initialize remote state
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: terraform init -input=false -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="key=ec2-lab/terraform.tfstate" -backend-config="region=us-east-1" -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+      - run: terraform plan -input=false -out=tfplan
+      - name: Apply saved plan only on explicit manual request
+        if: inputs.apply
+        run: terraform apply -input=false tfplan
+      - if: always()
+        run: rm -f tfplan
