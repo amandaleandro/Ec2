@@ -30,6 +30,7 @@ jobs:
         run: |
           if [ -s trivy-results.json ]; then
             jq '[.Results[]? | (.Vulnerabilities // [])[], (.Misconfigurations // [])[] | .Severity] | group_by(.) | map({severity: .[0], count: length})' trivy-results.json
+            jq -c '[.Results[]? | . as $r | ((.Vulnerabilities // [])[] | {kind:"vulnerability",id:.VulnerabilityID,severity:.Severity,package:.PkgName,installed:.InstalledVersion,fixed:.FixedVersion}), ((.Misconfigurations // [])[] | {kind:"misconfiguration",id:.ID,severity:.Severity,target:$r.Target})] | .[:100][]' trivy-results.json | sed 's/^/finding /'
           else
             echo "No report generated; inspect scan execution."
           fi
