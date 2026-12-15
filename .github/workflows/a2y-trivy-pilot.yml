@@ -1,0 +1,37 @@
+name: A2Y Trivy Pilot
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  trivy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Scan Terraform configuration
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: 'config'
+          scan-ref: 'terraform'
+          scanners: 'misconfig'
+          format: 'json'
+          output: 'trivy-results.json'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '1'
+          cache: 'false'
+      - name: Report counts only
+        if: always()
+        shell: bash
+        run: |
+          if [ -s trivy-results.json ]; then
+            jq '[.Results[]? | (.Vulnerabilities // [])[], (.Misconfigurations // [])[] | .Severity] | group_by(.) | map({severity: .[0], count: length})' trivy-results.json
+            jq -c '[.Results[]? | . as $r | ((.Vulnerabilities // [])[] | {kind:"vulnerability",id:.VulnerabilityID,severity:.Severity,package:.PkgName,installed:.InstalledVersion,fixed:.FixedVersion}), ((.Misconfigurations // [])[] | {kind:"misconfiguration",id:.ID,severity:.Severity,target:$r.Target})] | .[:100][]' trivy-results.json | sed 's/^/finding /'
+          else
+            echo "No report generated; inspect scan execution."
+          fi
+          rm -f trivy-results.json

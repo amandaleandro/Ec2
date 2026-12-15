@@ -1,0 +1,15 @@
+name: A2Y Actions Diagnostic
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/a2y-actions-diagnostic.yml'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  runner-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify runner starts
+        run: echo "A2Y Actions runner started successfully"
