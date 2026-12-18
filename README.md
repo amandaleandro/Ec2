@@ -1,15 +1,20 @@
-```md
 # Projeto Terraform AWS EC2 com CI/CD
 
 Este projeto usa Terraform para criar e gerenciar uma instância EC2 e uma VPC na AWS. Ele também configura um pipeline CI/CD utilizando GitHub Actions para validação e implantação automática.
 
+## O que este projeto demonstra
+
+- **Infraestrutura como código** com Terraform: VPC, subnet e instância EC2 na AWS.
+- **CI no GitHub Actions**: `terraform init`, `validate` e `plan` a cada alteração.
+- **CD no GitHub Actions**: `terraform apply` automático, com credenciais da AWS guardadas em GitHub Secrets.
+
 ## Estrutura do Projeto
 
-- `main.tf`: Arquivo principal do Terraform que define a VPC, Subnet e a instância EC2.
-- `variables.tf`: Arquivo de variáveis que define as variáveis usadas no projeto.
-- `outputs.tf`: Arquivo de saídas que exibe informações sobre os recursos criados.
-- `.github/workflows/ci.yml`: Workflow de integração contínua para validação e plano do Terraform.
-- `.github/workflows/cd.yml`: Workflow de entrega contínua para aplicar a configuração do Terraform e criar os recursos na AWS.
+- `terraform/main.tf`: Arquivo principal do Terraform que define a VPC, Subnet e a instância EC2.
+- `terraform/variable.tf`: Arquivo de variáveis que define as variáveis usadas no projeto.
+- `terraform/output.tf`: Arquivo de saídas que exibe informações sobre os recursos criados.
+- `.github/workflows/ci.yaml`: Workflow de integração contínua para validação e plano do Terraform.
+- `.github/workflows/cd.yaml`: Workflow de entrega contínua para aplicar a configuração do Terraform e criar os recursos na AWS.
 
 ## Pré-requisitos
 
@@ -25,13 +30,13 @@ Este projeto usa Terraform para criar e gerenciar uma instância EC2 e uma VPC n
 Clone o repositório para sua máquina local:
 
 ```sh
-git clone https://github.com/seu-usuario/seu-repositorio.git
-cd seu-repositorio
+git clone https://github.com/amandaleandro/Ec2.git
+cd Ec2
 ```
 
 ### 2. Configurar Variáveis do Terraform
 
-Edite o arquivo `variables.tf` conforme necessário para configurar as variáveis do seu ambiente.
+Edite o arquivo `terraform/variable.tf` conforme necessário para configurar as variáveis do seu ambiente.
 
 ### 3. Inicializar e Aplicar o Terraform
 
@@ -77,4 +82,4 @@ Contribuições são bem-vindas! Sinta-se à vontade para abrir issues e pull re
 
 ## Licença
 
-Este projeto está licenciado sob a [MIT License](LICENSE).
+Projeto de estudo, livre para consulta.
